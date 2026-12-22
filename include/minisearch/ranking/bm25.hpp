@@ -14,7 +14,7 @@ struct BM25Config {
     double b = 0.75;
 };
 
-// Scores ASCII queries using the index's current corpus statistics.
+// Scores queries using the index's analyzer and current corpus statistics.
 class BM25Scorer {
   public:
     // Throws std::invalid_argument unless k1 is finite and nonnegative and b is in [0, 1].

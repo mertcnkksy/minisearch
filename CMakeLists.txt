@@ -50,6 +50,7 @@ endfunction()
 
 set(minisearch_core_sources
     src/version.cpp
+    src/text/analyzer.cpp
     src/text/tokenizer.cpp
     src/index/inverted_index.cpp
     src/ranking/bm25.cpp
@@ -66,6 +67,7 @@ target_include_directories(minisearch_core PUBLIC "${PROJECT_SOURCE_DIR}/include
 target_compile_definitions(minisearch_core PRIVATE MINISEARCH_VERSION="${MINISEARCH_VERSION}")
 if(MINISEARCH_ENABLE_UNICODE)
     target_link_libraries(minisearch_core PRIVATE ICU::uc)
+    target_compile_definitions(minisearch_core PRIVATE MINISEARCH_HAS_UNICODE)
 endif()
 minisearch_configure_target(minisearch_core)
 
@@ -105,6 +107,7 @@ if(BUILD_TESTING)
         tests/hash_table_test.cpp
         tests/min_heap_test.cpp
         tests/tokenizer_test.cpp
+        tests/analyzer_test.cpp
         tests/inverted_index_test.cpp
         tests/bm25_test.cpp
         tests/top_k_test.cpp
@@ -113,6 +116,7 @@ if(BUILD_TESTING)
     if(MINISEARCH_ENABLE_UNICODE)
         target_sources(minisearch_tests PRIVATE tests/unicode_tokenizer_test.cpp)
         target_link_libraries(minisearch_tests PRIVATE ICU::uc)
+        target_compile_definitions(minisearch_tests PRIVATE MINISEARCH_TEST_UNICODE)
     endif()
     target_include_directories(minisearch_tests PRIVATE "${PROJECT_SOURCE_DIR}/src")
     target_link_libraries(minisearch_tests PRIVATE minisearch_core GTest::gtest_main)
@@ -170,6 +174,10 @@ if(BUILD_TESTING)
         tests/integration/search_pipeline_test.cpp tests/integration/cli_session_test.cpp)
     if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
         target_sources(minisearch_integration_tests PRIVATE tests/integration/cli_linux_io_test.cpp)
+    endif()
+    if(MINISEARCH_ENABLE_UNICODE)
+        target_sources(minisearch_integration_tests PRIVATE tests/integration/unicode_search_test.cpp)
+        target_link_libraries(minisearch_integration_tests PRIVATE ICU::uc)
     endif()
     target_include_directories(minisearch_integration_tests PRIVATE "${PROJECT_SOURCE_DIR}/src")
     target_link_libraries(minisearch_integration_tests PRIVATE

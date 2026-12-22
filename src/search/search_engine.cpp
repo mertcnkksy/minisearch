@@ -1,7 +1,8 @@
 #include "minisearch/search/search_engine.hpp"
 
 #include "../ranking/bm25_candidates.hpp"
-#include "minisearch/text/tokenizer.hpp"
+#include "minisearch/index/inverted_index.hpp"
+#include "minisearch/text/analyzer.hpp"
 #include "top_k.hpp"
 
 #include <span>
@@ -12,7 +13,7 @@ DynamicArray<ScoredDocument> search(const InvertedIndex &index, std::string_view
                                     std::size_t k, BM25Config config) {
     detail::validate_bm25_config(config);
     if (k == 0) {
-        static_cast<void>(Tokenizer::tokenize(query));
+        static_cast<void>(analyze(query, index.analyzer()));
         return {};
     }
 

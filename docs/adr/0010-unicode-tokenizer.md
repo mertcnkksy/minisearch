@@ -13,8 +13,8 @@ versioned, and maintaining them by hand would add risk outside the retrieval foc
 
 Add `UnicodeTokenizer` beside the existing `Tokenizer` and use ICU4C for character properties,
 normalization, and case folding. The feature is opt-in through `MINISEARCH_ENABLE_UNICODE`.
-Default builds neither search for nor link ICU. The index, BM25, ranked search, and CLI still use
-the ASCII tokenizer. MS-012 covers their integration.
+Default builds neither search for nor link ICU. [ADR 0011](0011-analyzer-integration.md) covers its
+use in indexing and search.
 
 ## Public API contract
 

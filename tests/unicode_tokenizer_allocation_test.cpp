@@ -1,8 +1,11 @@
+#include "minisearch/index/inverted_index.hpp"
+#include "minisearch/search/search_engine.hpp"
 #include "minisearch/text/unicode_tokenizer.hpp"
 
 #include <gtest/gtest.h>
 #include <unicode/uclean.h>
 
+#include <algorithm>
 #include <cstddef>
 #include <cstdlib>
 #include <limits>
@@ -79,13 +82,20 @@ namespace {
 using minisearch::Token;
 using minisearch::UnicodeTokenizer;
 
-TEST(UnicodeTokenizerAllocationTest, EveryInjectedAllocationFailureRollsBackAndAllowsRetry) {
-    // The replacement functions must be installed before any other ICU call in the process.
-    UErrorCode status = U_ZERO_ERROR;
-    u_setMemoryFunctions(nullptr, icu_allocate, icu_reallocate, icu_free, &status);
-    ASSERT_TRUE(U_SUCCESS(status)) << u_errorName(status);
+UErrorCode prepare_icu() {
+    static const UErrorCode result = [] {
+        // The replacements must be installed before any other ICU call in the process.
+        UErrorCode status = U_ZERO_ERROR;
+        u_setMemoryFunctions(nullptr, icu_allocate, icu_reallocate, icu_free, &status);
+        // ICU caches a failed one-time initialization, so load its data before injecting failures.
+        static_cast<void>(UnicodeTokenizer::tokenize("a\u0301\u0323"));
+        return status;
+    }();
+    return result;
+}
 
-    // ICU caches a failed one-time initialization, so load its data before injecting failures.
+TEST(UnicodeTokenizerAllocationTest, EveryInjectedAllocationFailureRollsBackAndAllowsRetry) {
+    ASSERT_TRUE(U_SUCCESS(prepare_icu()));
     const auto saved = UnicodeTokenizer::tokenize("\u0130lk sonu\u00E7");
     const std::vector<Token> saved_expected{{"i\u0307lk", 0, 0, 4}, {"sonu\u00E7", 1, 5, 11}};
     ASSERT_EQ(saved, saved_expected);
@@ -97,6 +107,7 @@ TEST(UnicodeTokenizerAllocationTest, EveryInjectedAllocationFailureRollsBackAndA
     for (int index = 0; index < 20; ++index) {
         input += " \u015F9";
     }
+    input += " q\u0307\u0F73\u0323"; // Takes the mark-ordering path.
 
     std::vector<Token> expected;
     std::size_t count = 0;
@@ -105,7 +116,7 @@ TEST(UnicodeTokenizerAllocationTest, EveryInjectedAllocationFailureRollsBackAndA
         expected = UnicodeTokenizer::tokenize(input);
         count = probe.count();
     }
-    ASSERT_EQ(expected.size(), 21U);
+    ASSERT_EQ(expected.size(), 22U);
     ASSERT_GT(count, icu_allocations);
     ASSERT_GT(icu_allocations, 0U);
 
@@ -119,6 +130,66 @@ TEST(UnicodeTokenizerAllocationTest, EveryInjectedAllocationFailureRollsBackAndA
             std::bad_alloc);
         EXPECT_EQ(saved, saved_expected);
         EXPECT_EQ(UnicodeTokenizer::tokenize(input), expected);
+    }
+}
+
+TEST(UnicodeSearchAllocationTest, FailedInsertionsAndQueriesPreserveTheIndexAndAllowRetry) {
+    ASSERT_TRUE(U_SUCCESS(prepare_icu()));
+    const std::string document =
+        "I\u015EIK g\u00F6lge \u0130stanbul'un uzunca\u0131\u015Fl\u0131kelimeleri a\u0301\u0323";
+    const std::string query = "\u0131\u015F\u0131k g\u00F6lge";
+    const auto seed = [](minisearch::InvertedIndex &index) {
+        index.add_document("\u0131\u015F\u0131k");
+    };
+
+    minisearch::InvertedIndex reference(minisearch::Analyzer::unicode_turkish);
+    seed(reference);
+    const auto before = minisearch::search(reference, query, 10);
+    std::size_t insertions = 0;
+    {
+        const ScopedAllocationProbe probe;
+        reference.add_document(document);
+        insertions = probe.count();
+    }
+    const auto terms = reference.unique_term_count();
+    minisearch::DynamicArray<minisearch::ScoredDocument> after;
+    std::size_t queries = 0;
+    {
+        const ScopedAllocationProbe probe;
+        after = minisearch::search(reference, query, 10);
+        queries = probe.count();
+    }
+    ASSERT_EQ(before.size(), 1U);
+    ASSERT_EQ(after.size(), 2U);
+    ASSERT_GT(insertions, 1U);
+    ASSERT_GT(queries, 1U);
+
+    for (std::size_t failure = 0; failure < insertions; ++failure) {
+        SCOPED_TRACE(failure);
+        minisearch::InvertedIndex index(minisearch::Analyzer::unicode_turkish);
+        seed(index);
+        EXPECT_THROW(
+            {
+                const ScopedAllocationProbe probe(failure);
+                index.add_document(document);
+            },
+            std::bad_alloc);
+        EXPECT_EQ(index.document_count(), 1U);
+        EXPECT_EQ(index.unique_term_count(), 1U);
+        EXPECT_TRUE(std::ranges::equal(minisearch::search(index, query, 10), before));
+        ASSERT_EQ(index.add_document(document), 1U);
+        EXPECT_EQ(index.unique_term_count(), terms);
+        EXPECT_TRUE(std::ranges::equal(minisearch::search(index, query, 10), after));
+    }
+    for (std::size_t failure = 0; failure < queries; ++failure) {
+        SCOPED_TRACE(failure);
+        EXPECT_THROW(
+            {
+                const ScopedAllocationProbe probe(failure);
+                static_cast<void>(minisearch::search(reference, query, 10));
+            },
+            std::bad_alloc);
+        EXPECT_TRUE(std::ranges::equal(minisearch::search(reference, query, 10), after));
     }
 }
 

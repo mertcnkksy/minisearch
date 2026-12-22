@@ -34,6 +34,7 @@ add_library(minisearch_fuzz_core STATIC ${minisearch_core_sources})
 target_compile_definitions(minisearch_fuzz_core PRIVATE MINISEARCH_VERSION="${MINISEARCH_VERSION}")
 if(MINISEARCH_ENABLE_UNICODE)
     target_link_libraries(minisearch_fuzz_core PRIVATE ICU::uc)
+    target_compile_definitions(minisearch_fuzz_core PRIVATE MINISEARCH_HAS_UNICODE)
 endif()
 minisearch_instrument_fuzz_target(minisearch_fuzz_core)
 
@@ -45,7 +46,7 @@ minisearch_instrument_fuzz_target(minisearch_fuzz_reference)
 
 set(fuzz_targets tokenizer command_parser search_pipeline)
 if(MINISEARCH_ENABLE_UNICODE)
-    list(APPEND fuzz_targets unicode_tokenizer)
+    list(APPEND fuzz_targets unicode_tokenizer unicode_search)
 endif()
 foreach(name IN LISTS fuzz_targets)
     add_executable(minisearch_${name}_fuzz ${name}_fuzz.cpp)
@@ -57,6 +58,9 @@ target_link_libraries(minisearch_tokenizer_fuzz PRIVATE minisearch_fuzz_core min
 target_link_libraries(minisearch_command_parser_fuzz PRIVATE minisearch_fuzz_parser)
 target_link_libraries(minisearch_search_pipeline_fuzz PRIVATE minisearch_fuzz_core minisearch_fuzz_reference)
 if(MINISEARCH_ENABLE_UNICODE)
-    target_link_libraries(minisearch_unicode_tokenizer_fuzz PRIVATE
-        minisearch_fuzz_core minisearch_fuzz_reference ICU::uc)
+    foreach(name IN ITEMS unicode_tokenizer unicode_search)
+        target_include_directories(minisearch_${name}_fuzz PRIVATE "${PROJECT_SOURCE_DIR}/tests")
+        target_link_libraries(minisearch_${name}_fuzz PRIVATE
+            minisearch_fuzz_core minisearch_fuzz_reference ICU::uc)
+    endforeach()
 endif()
