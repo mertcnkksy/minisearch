@@ -6,6 +6,7 @@ option(MINISEARCH_ENABLE_ASAN "Enable AddressSanitizer on MiniSearch targets" OF
 option(MINISEARCH_ENABLE_UBSAN "Enable UndefinedBehaviorSanitizer on MiniSearch targets" OFF)
 option(MINISEARCH_ENABLE_CLANG_TIDY "Run clang-tidy on MiniSearch targets" OFF)
 option(MINISEARCH_ENABLE_FUZZING "Build separate Clang libFuzzer targets" OFF)
+option(MINISEARCH_ENABLE_UNICODE "Build the ICU-backed Unicode tokenizer" OFF)
 
 set(MINISEARCH_VERSION "${PROJECT_VERSION}")
 
@@ -55,10 +56,17 @@ set(minisearch_core_sources
     src/search/search_engine.cpp
     src/search/top_k.cpp
 )
+if(MINISEARCH_ENABLE_UNICODE)
+    find_package(ICU 74 REQUIRED COMPONENTS uc)
+    list(APPEND minisearch_core_sources src/text/unicode_tokenizer.cpp)
+endif()
 add_library(minisearch_core STATIC ${minisearch_core_sources})
 target_compile_features(minisearch_core PUBLIC cxx_std_20)
 target_include_directories(minisearch_core PUBLIC "${PROJECT_SOURCE_DIR}/include")
 target_compile_definitions(minisearch_core PRIVATE MINISEARCH_VERSION="${MINISEARCH_VERSION}")
+if(MINISEARCH_ENABLE_UNICODE)
+    target_link_libraries(minisearch_core PRIVATE ICU::uc)
+endif()
 minisearch_configure_target(minisearch_core)
 
 add_library(minisearch_cli STATIC
@@ -102,6 +110,9 @@ if(BUILD_TESTING)
         tests/top_k_test.cpp
         tests/search_engine_test.cpp
     )
+    if(MINISEARCH_ENABLE_UNICODE)
+        target_sources(minisearch_tests PRIVATE tests/unicode_tokenizer_test.cpp)
+    endif()
     target_include_directories(minisearch_tests PRIVATE "${PROJECT_SOURCE_DIR}/src")
     target_link_libraries(minisearch_tests PRIVATE minisearch_core GTest::gtest_main)
     minisearch_configure_target(minisearch_tests)
@@ -127,6 +138,13 @@ if(BUILD_TESTING)
     add_executable(minisearch_tokenizer_allocation_tests tests/tokenizer_allocation_test.cpp)
     target_link_libraries(minisearch_tokenizer_allocation_tests PRIVATE minisearch_core GTest::gtest_main)
     minisearch_configure_target(minisearch_tokenizer_allocation_tests)
+
+    if(MINISEARCH_ENABLE_UNICODE)
+        add_executable(minisearch_unicode_allocation_tests tests/unicode_tokenizer_allocation_test.cpp)
+        target_link_libraries(minisearch_unicode_allocation_tests PRIVATE
+            minisearch_core ICU::uc GTest::gtest_main)
+        minisearch_configure_target(minisearch_unicode_allocation_tests)
+    endif()
 
     add_executable(minisearch_index_allocation_tests tests/inverted_index_allocation_test.cpp)
     target_link_libraries(minisearch_index_allocation_tests PRIVATE minisearch_core GTest::gtest_main)
@@ -175,6 +193,10 @@ if(BUILD_TESTING)
             minisearch_cli_allocation_tests)
         gtest_discover_tests(${target} DISCOVERY_MODE PRE_TEST PROPERTIES LABELS allocation TIMEOUT 60)
     endforeach()
+    if(MINISEARCH_ENABLE_UNICODE)
+        gtest_discover_tests(minisearch_unicode_allocation_tests DISCOVERY_MODE PRE_TEST
+            PROPERTIES LABELS allocation TIMEOUT 60)
+    endif()
     gtest_discover_tests(minisearch_integration_tests DISCOVERY_MODE PRE_TEST
         PROPERTIES LABELS integration TIMEOUT 90)
 

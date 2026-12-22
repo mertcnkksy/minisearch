@@ -43,17 +43,41 @@
         "MINISEARCH_ENABLE_ASAN": "ON",
         "MINISEARCH_ENABLE_UBSAN": "ON"
       }
+    },
+    {
+      "name": "unicode-debug",
+      "displayName": "Debug with the Unicode tokenizer",
+      "inherits": "debug",
+      "cacheVariables": { "MINISEARCH_ENABLE_UNICODE": "ON" }
+    },
+    {
+      "name": "unicode-release",
+      "displayName": "Release with the Unicode tokenizer",
+      "inherits": "release",
+      "cacheVariables": { "MINISEARCH_ENABLE_UNICODE": "ON" }
+    },
+    {
+      "name": "unicode-sanitizers",
+      "displayName": "Unicode tokenizer with ASan and UBSan",
+      "inherits": "sanitizers",
+      "cacheVariables": { "MINISEARCH_ENABLE_UNICODE": "ON" }
     }
   ],
   "buildPresets": [
     { "name": "debug", "configurePreset": "debug" },
     { "name": "release", "configurePreset": "release" },
     { "name": "release-cli", "configurePreset": "release-cli" },
-    { "name": "sanitizers", "configurePreset": "sanitizers" }
+    { "name": "sanitizers", "configurePreset": "sanitizers" },
+    { "name": "unicode-debug", "configurePreset": "unicode-debug" },
+    { "name": "unicode-release", "configurePreset": "unicode-release" },
+    { "name": "unicode-sanitizers", "configurePreset": "unicode-sanitizers" }
   ],
   "testPresets": [
     { "name": "debug", "configurePreset": "debug", "output": { "outputOnFailure": true }, "execution": { "noTestsAction": "error" } },
     { "name": "release", "configurePreset": "release", "output": { "outputOnFailure": true }, "execution": { "noTestsAction": "error" } },
-    { "name": "sanitizers", "configurePreset": "sanitizers", "output": { "outputOnFailure": true }, "execution": { "noTestsAction": "error" } }
+    { "name": "sanitizers", "configurePreset": "sanitizers", "output": { "outputOnFailure": true }, "execution": { "noTestsAction": "error" } },
+    { "name": "unicode-debug", "configurePreset": "unicode-debug", "output": { "outputOnFailure": true }, "execution": { "noTestsAction": "error" } },
+    { "name": "unicode-release", "configurePreset": "unicode-release", "output": { "outputOnFailure": true }, "execution": { "noTestsAction": "error" } },
+    { "name": "unicode-sanitizers", "configurePreset": "unicode-sanitizers", "output": { "outputOnFailure": true }, "execution": { "noTestsAction": "error" } }
   ]
 }

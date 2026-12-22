@@ -16,7 +16,7 @@ jobs:
         toolchain:
           - {name: GCC, cxx: g++-14, package: g++-14}
           - {name: Clang, cxx: clang++-18, package: clang-18}
-        preset: [debug, release, sanitizers]
+        preset: [debug, release, sanitizers, unicode-debug, unicode-release, unicode-sanitizers]
     name: ${{ matrix.toolchain.name }} / ${{ matrix.preset }}
     env:
       CXX: ${{ matrix.toolchain.cxx }}
@@ -29,8 +29,11 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends ninja-build "$TOOLCHAIN_PACKAGE"
-          if [[ "$CXX" == clang++-18 && "$PRESET" == sanitizers ]]; then
+          if [[ "$CXX" == clang++-18 && "$PRESET" == *sanitizers ]]; then
             sudo apt-get install -y --no-install-recommends libclang-rt-18-dev
+          fi
+          if [[ "$PRESET" == unicode-* ]]; then
+            sudo apt-get install -y --no-install-recommends libicu-dev
           fi
         env:
           TOOLCHAIN_PACKAGE: ${{ matrix.toolchain.package }}
@@ -48,7 +51,7 @@ jobs:
       - name: Install analysis tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends ninja-build clang-18 clang-format-18 clang-tidy-18
+          sudo apt-get install -y --no-install-recommends ninja-build clang-18 clang-format-18 clang-tidy-18 libicu-dev
       - run: scripts/check-format.sh
-      - run: cmake --preset debug -DMINISEARCH_ENABLE_CLANG_TIDY=ON -DMINISEARCH_CLANG_TIDY=clang-tidy-18
-      - run: cmake --build --preset debug --parallel 2
+      - run: cmake --preset unicode-debug -DMINISEARCH_ENABLE_CLANG_TIDY=ON -DMINISEARCH_CLANG_TIDY=clang-tidy-18
+      - run: cmake --build --preset unicode-debug --parallel 2
