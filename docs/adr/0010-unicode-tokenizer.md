@@ -77,17 +77,19 @@ Independent calls can run concurrently on unmodified input.
 
 ## Complexity
 
-For `B` input bytes and `T` tokens, validation and classification take O(B). Normalization is
-linear for ordinary text, and the output uses O(B + T) space because each mapping has bounded
-expansion. Each token also uses temporary UTF-16 buffers proportional to its length.
+For `B` input bytes and `T` tokens, validation and classification take O(B), and the output uses
+O(B + T) space because each mapping has bounded expansion. Each token also uses temporary UTF-16
+buffers proportional to its length.
 
-A run of `r` combining marks in alternating combining classes takes O(r²) time inside ICU's
-canonical reordering. A single adversarial token can therefore make the whole call quadratic.
+ICU puts combining marks into canonical order by inserting them one at a time, which takes O(r²)
+time for a run of `r` marks in alternating classes. When a token contains adjacent marks, the
+tokenizer first decomposes its marks and sorts each run by combining class, keeping the arrival
+order within a class. Sorting alone is not enough, because marks such as U+0F73 have class zero but
+decompose into marks that need reordering. The result is canonically equivalent, so terms do not
+change. A run costs O(r log r) time and eight bytes per mark, and a call is O(B log B) at worst.
 
 ## Known limitations
 
-- The quadratic mark runs above need a limit or a linear reordering step before the tokenizer
-  accepts untrusted or CLI input. MS-012 must resolve this.
 - With the default profile `İSTANBUL` and `istanbul` are different terms. Use the Turkish profile
   for Turkish text, and the same profile for documents and queries.
 - The Turkish mapping applies after composition. A capital I that composes with another mark, such
