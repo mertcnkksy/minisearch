@@ -1,7 +1,7 @@
 #include "minisearch/index/inverted_index.hpp"
 
+#include "../text/analyzer_support.hpp"
 #include "index_limits.hpp"
-#include "minisearch/text/tokenizer.hpp"
 
 #include <algorithm>
 #include <cassert>
@@ -51,11 +51,15 @@ template <typename T> void reserve_for_append(std::vector<T> &items, std::size_t
 
 } // namespace
 
+InvertedIndex::InvertedIndex(Analyzer analyzer) : analyzer_(detail::require_analyzer(analyzer)) {}
+
+Analyzer InvertedIndex::analyzer() const noexcept { return analyzer_; }
+
 DocumentId InvertedIndex::add_document(std::string_view text) {
     // Validation and staging leave the index untouched.
     const auto document_id =
         detail::checked_index_id(document_count(), "Document ID limit exceeded");
-    const auto tokens = Tokenizer::tokenize(text);
+    const auto tokens = analyze(text, analyzer_);
     const auto length = detail::checked_document_length(tokens.size());
     const auto total =
         detail::checked_count_add(total_token_count_, length, "Corpus token count overflow");

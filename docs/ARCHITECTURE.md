@@ -11,7 +11,7 @@ and Top-K retrieval and has no terminal dependency.
 
 ```mermaid
 flowchart TD
-    Raw["ASCII document"] --> Tokenizer["ASCII tokenizer"]
+    Raw["Document"] --> Tokenizer["Analyzer selected by the index"]
     Tokenizer --> Tokens["Owned normalized terms, positions, and byte offsets"]
     Tokens --> Group["Group positions by term in this document"]
     Group --> Prepare["Resolve term IDs and prepare storage"]
@@ -32,17 +32,21 @@ statistics. If dictionary insertion fails, it erases the newly inserted dictiona
 entries without allocating. A failed insertion preserves logical index state. Posting
 views must be acquired again after any insertion attempt.
 
-## Unicode tokenizer
+## Analyzers
+
+An index fixes its `Analyzer` at construction. Insertion, BM25, and ranked search all call
+`analyze` with that value, so documents and queries share one set of rules. ASCII is the default.
+See [ADR 0011](adr/0011-analyzer-integration.md).
 
 Builds with `MINISEARCH_ENABLE_UNICODE=ON` add `UnicodeTokenizer` to the core and link ICU
-privately. It returns the same `Token` records as the ASCII tokenizer but is not part of the
-indexing or search paths yet. See [ADR 0010](adr/0010-unicode-tokenizer.md).
+privately. It returns the same `Token` records as the ASCII tokenizer and backs the
+`unicode_default` and `unicode_turkish` analyzers. Other builds reject those choices. See [ADR 0010](adr/0010-unicode-tokenizer.md).
 
 ## Ranked search
 
 ```mermaid
 flowchart TD
-    Query["ASCII query"] --> Tokens["Normalize and tokenize"]
+    Query["Query"] --> Tokens["Analyze with the index's analyzer"]
     Tokens -->|Zero limit| Empty["Empty result"]
     Tokens -->|Positive limit| Unique["Sort and deduplicate terms"]
     Unique --> Lookup["Look up term dictionary"]
@@ -112,6 +116,6 @@ and links libFuzzer into the harnesses. See [Testing](TESTING.md) for verificati
 - [ADR 0009](adr/0009-interactive-cli.md) covers CLI grammar, I/O, and resource limits.
 - [ADR 0010](adr/0010-unicode-tokenizer.md) covers Unicode boundaries, normalization, and the
   optional ICU dependency.
+- [ADR 0011](adr/0011-analyzer-integration.md) covers analyzer selection for indexes and queries.
 
-The [roadmap](../ROADMAP.md) records the remaining v0.2.0 work, including connecting the
-Unicode tokenizer to indexing and search.
+The [roadmap](../ROADMAP.md) records the remaining v0.2.0 work.

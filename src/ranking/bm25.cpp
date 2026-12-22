@@ -4,7 +4,7 @@
 #include "bm25_math.hpp"
 #include "minisearch/data_structures/hash_table.hpp"
 #include "minisearch/index/inverted_index.hpp"
-#include "minisearch/text/tokenizer.hpp"
+#include "minisearch/text/analyzer.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -16,8 +16,8 @@ namespace minisearch {
 
 namespace {
 
-std::vector<Token> distinct_query_terms(std::string_view query) {
-    auto terms = Tokenizer::tokenize(query);
+std::vector<Token> distinct_query_terms(std::string_view query, Analyzer analyzer) {
+    auto terms = analyze(query, analyzer);
     std::ranges::sort(terms, {}, &Token::term);
     const auto duplicates = std::ranges::unique(terms, {}, &Token::term);
     terms.erase(duplicates.begin(), duplicates.end());
@@ -40,7 +40,7 @@ BM25Scorer::BM25Scorer(BM25Config config) : config_(config) {
 double BM25Scorer::score_document(const InvertedIndex &index, DocumentId document_id,
                                   std::string_view query) const {
     const auto length = index.document_length(document_id);
-    const auto terms = distinct_query_terms(query);
+    const auto terms = distinct_query_terms(query, index.analyzer());
     const auto document_count = index.document_count();
     const auto average_length = index.average_document_length();
     if (length == 0) {
@@ -68,7 +68,7 @@ double BM25Scorer::score_document(const InvertedIndex &index, DocumentId documen
 DynamicArray<ScoredDocument> detail::collect_bm25_candidates(const InvertedIndex &index,
                                                              std::string_view query,
                                                              const BM25Config &config) {
-    const auto terms = distinct_query_terms(query);
+    const auto terms = distinct_query_terms(query, index.analyzer());
     const auto document_count = index.document_count();
     const auto average_length = index.average_document_length();
     if (average_length == 0.0) {

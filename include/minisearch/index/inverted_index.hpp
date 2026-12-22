@@ -3,6 +3,7 @@
 #include "minisearch/data_structures/hash_table.hpp"
 #include "minisearch/index/document.hpp"
 #include "minisearch/index/posting.hpp"
+#include "minisearch/text/analyzer.hpp"
 
 #include <cstdint>
 #include <functional>
@@ -17,14 +18,20 @@ namespace detail {
 struct InvertedIndexTestAccess;
 }
 
-// Owns an in-memory, append-only index of ASCII documents.
+// Owns an in-memory, append-only index. Its analyzer is fixed at construction and also applies to
+// every query scored against it.
 class InvertedIndex {
   public:
+    // Uses the ASCII analyzer.
     InvertedIndex() = default;
+    // Throws std::invalid_argument if this build does not provide the analyzer.
+    explicit InvertedIndex(Analyzer analyzer);
     InvertedIndex(const InvertedIndex &) = delete;
     InvertedIndex &operator=(const InvertedIndex &) = delete;
     InvertedIndex(InvertedIndex &&) = delete;
     InvertedIndex &operator=(InvertedIndex &&) = delete;
+
+    [[nodiscard]] Analyzer analyzer() const noexcept;
 
     // A failed insertion preserves logical contents and does not consume an ID.
     DocumentId add_document(std::string_view text);
@@ -67,6 +74,7 @@ class InvertedIndex {
     std::vector<TermPostings> term_lists_;
     std::vector<DocumentLength> document_lengths_;
     std::uint64_t total_token_count_ = 0;
+    Analyzer analyzer_ = Analyzer::ascii;
 };
 
 } // namespace minisearch

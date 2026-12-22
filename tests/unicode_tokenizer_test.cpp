@@ -1,5 +1,6 @@
 #include "minisearch/text/tokenizer.hpp"
 #include "minisearch/text/unicode_tokenizer.hpp"
+#include "unicode_reference.hpp"
 
 #include <gtest/gtest.h>
 
@@ -165,6 +166,25 @@ TEST(UnicodeTokenizerTest, NormalizedTermsAreStable) {
         for (const auto &term : first) {
             SCOPED_TRACE(term);
             EXPECT_EQ(terms(term, config), Terms{term});
+        }
+    }
+}
+
+TEST(UnicodeTokenizerTest, MarkRunsMatchDirectIcuNormalization) {
+    // Mixed classes, marks that decompose, class-zero marks, and a mark that folds to a letter.
+    const std::vector<std::string_view> pieces{
+        "\u0301", "\u0323", "\u0327", "\u0344", "\u0345", "\u0F73", "\u0F81",     "\u0F39",
+        "\u0903", "\u093C", "\u3099", "\u0307", "\u20DD", "I",      "\U0001D165", "\u00E9"};
+    std::mt19937 random(0xB120012U);
+    for (int sample = 0; sample < 4096; ++sample) {
+        std::string input = "I";
+        for (auto count = random() % 24U; count != 0; --count) {
+            input += pieces[random() % pieces.size()];
+        }
+        for (const auto profile : {UnicodeProfile::default_profile, UnicodeProfile::turkish}) {
+            ASSERT_EQ(terms(input, {profile}),
+                      Terms{minisearch::test::reference_term(input, profile)})
+                << "sample " << sample;
         }
     }
 }

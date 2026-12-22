@@ -49,7 +49,7 @@ bypass read permissions. Smoke subprocesses and new suites have CTest timeouts.
 
 Run from the repository root. CMake 3.24+, Ninja, and a C++20 compiler are required.
 CMake fetches a checksum-pinned GoogleTest when testing is enabled. Runtime fixtures are
-local and offline. On Linux the complete suite has 163 CTest cases, with 12 cases
+local and offline. On Linux the complete suite has 166 CTest cases, with 12 cases
 under the `integration` label and 13 under `allocation`. Platform-specific cases
 may be unavailable or report skipped. Record those separately from passes.
 
@@ -101,10 +101,10 @@ printf 'Builds and test logs: %s\n' "$work"
 BASH
 ```
 
-## Unicode tokenizer
+## Unicode analysis and search
 
-The Unicode presets need ICU 74 or newer. They run the complete suite plus 16 Unicode cases, for
-179 in total, 14 of them under the `allocation` label.
+The Unicode presets need ICU 74 or newer. They run 190 cases in
+total, with 19 under the `integration` label and 15 under `allocation`.
 
 ```bash
 cmake --preset unicode-debug
@@ -115,12 +115,17 @@ ctest --preset unicode-debug
 Repeat with `unicode-release` and `unicode-sanitizers`. In the compiler matrix above, add these
 presets to the loop. The tests cover the documented folding table, canonical equivalence, source
 offsets, malformed UTF-8, term stability, and 2,048 seeded ASCII inputs compared with the ASCII
-tokenizer. The allocation test injects failures into both C++ and ICU allocations.
+tokenizer. The allocation tests inject failures into both C++ and ICU allocations during
+tokenization, insertion, and search. Seeded mark runs are compared with direct ICU normalization.
+Integration tests cover Turkish and default matching, equal scores for NFC and NFD text, invalid
+UTF-8 on every query path, and bit-identical ASCII results between the ASCII and default analyzers.
 
 For fuzzing, add `-DMINISEARCH_ENABLE_UNICODE=ON` to the configure command below and
-`unicode_tokenizer` to the target list. That harness checks validity and error offsets with an
-independent decoder, and checks NFD equivalence, term stability, and the ASCII differential. It
-uses ICU to produce NFD, so it cannot detect errors in ICU's own data.
+`unicode_tokenizer` and `unicode_search` to the target list. The tokenizer harness checks validity
+and error offsets with an independent decoder, and checks NFD equivalence, direct ICU
+normalization, term stability, and the ASCII differential. The search harness checks document
+rollback, the exact match set, and equal rankings for NFD text. Give it `-max_len=1024`. Both use
+ICU as a reference, so they cannot detect errors in ICU's own data.
 
 ## Fuzz smoke verification
 

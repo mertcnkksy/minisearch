@@ -120,17 +120,19 @@ flowchart LR
     REPL --> Search["Ranked search"]
     Search --> BM25["BM25 candidate accumulation"]
     BM25 -->|Reads postings and statistics| Index
-    Index --> Tokenizer["ASCII tokenizer"]
-    BM25 --> Tokenizer
+    Index --> Analyzer["Analyzer: ASCII or optional Unicode"]
+    BM25 --> Analyzer
     BM25 --> Heap["Bounded MinHeap"]
     Heap --> Results["Ranked Top-K results"]
 ```
 
 ### How indexing and ranking work
 
-- **Tokenization.** One tokenizer splits ASCII letters and digits into alphanumeric
+- **Tokenization.** The default ASCII tokenizer splits ASCII letters and digits into alphanumeric
   runs. It lowercases letters and records zero-based token positions and half-open byte
-  offsets. Bytes above `0x7f` are rejected. [Tokenizer ADR](docs/adr/0005-ascii-tokenizer.md)
+  offsets. Bytes above `0x7f` are rejected. [Tokenizer ADR](docs/adr/0005-ascii-tokenizer.md) An index can
+  use a Unicode analyzer instead, and its queries follow that choice.
+  [Analyzer ADR](docs/adr/0011-analyzer-integration.md)
 - **Indexing.** The term dictionary maps normalized terms to stable internal term IDs.
   Each posting records a stable document ID and its token positions. Term frequency
   (TF) is the per-document occurrence count, document frequency (DF) counts documents
@@ -227,18 +229,26 @@ cmake --build --preset debug
 ctest --preset debug
 ```
 
-The Linux suite has 163 CTest cases, including a 24-document golden corpus, an
+The Linux suite has 166 CTest cases, including a 24-document golden corpus, an
 independent reference model, stateful and metamorphic checks, and allocation and
 I/O regressions. CI builds and tests GCC and Clang in Debug, Release, and ASan +
 UBSan configurations. Three opt-in libFuzzer targets exercise the tokenizer,
-command parser, and search pipeline. A fourth covers the optional Unicode tokenizer. See [Testing](docs/TESTING.md) for the
+command parser, and search pipeline. Two more cover optional Unicode
+tokenization and search. See [Testing](docs/TESTING.md) for the
 verification commands and how to interpret the results.
 
-### Optional Unicode tokenizer
+### Optional Unicode and Turkish search
 
-`UnicodeTokenizer` validates UTF-8, normalizes terms, and offers a Turkish profile. It needs
-ICU 74 or newer (`libicu-dev` on Ubuntu) and is a library feature. The index, search, and CLI
-use the ASCII tokenizer. Its presets add 16 test cases.
+Builds with ICU 74 or newer (`libicu-dev` on Ubuntu) can index UTF-8 text through the library.
+The analyzer is chosen once per index and also applies to its queries. The CLI uses ASCII.
+
+```cpp
+minisearch::InvertedIndex index(minisearch::Analyzer::unicode_turkish);
+index.add_document("İSTANBUL Boğazı");
+const auto results = minisearch::search(index, "istanbul", 10);
+```
+
+The Unicode presets run 190 test cases.
 
 ```sh
 cmake --preset unicode-debug
@@ -247,7 +257,8 @@ ctest --preset unicode-debug
 ```
 
 Programs that link this build's static library also need `-licuuc`. See
-[ADR 0010](docs/adr/0010-unicode-tokenizer.md) for the contract and limitations.
+[ADR 0010](docs/adr/0010-unicode-tokenizer.md) and [ADR 0011](docs/adr/0011-analyzer-integration.md)
+for the contracts and limitations.
 
 ## Project structure
 
@@ -266,8 +277,8 @@ scripts/              Formatting and coverage tools
 
 - The append-only index and its document IDs are session-local. There is no
   persistence, document deletion or update, or concurrent indexing.
-- Documents and queries use ASCII tokenization. The optional Unicode tokenizer is not yet
-  connected to indexing or search. There is no Boolean or phrase
+- Documents and queries use ASCII tokenization by default. Unicode analysis is a library option and
+  is not available in the CLI. There is no Boolean or phrase
   retrieval, stemming, stopword filtering, or fuzzy matching.
 - All matching candidates are scored for a positive limit. There is no score-based
   posting pruning. Floating-point rounding may differ across platforms.
