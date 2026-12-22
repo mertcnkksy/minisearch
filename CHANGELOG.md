@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### Added
+
+- An opt-in, ICU-backed Unicode tokenizer with strict UTF-8 validation, NFC normalization, full
+  case folding, original byte offsets, and default and Turkish profiles. Enable it with
+  `MINISEARCH_ENABLE_UNICODE`. The index, search, and CLI still use the ASCII tokenizer.
+- `unicode-debug`, `unicode-release`, and `unicode-sanitizers` presets with matching CI jobs, and
+  a libFuzzer target for the Unicode tokenizer.
+
 ## [0.1.0]
 
 ### Added

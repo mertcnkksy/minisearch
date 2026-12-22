@@ -231,8 +231,23 @@ The Linux suite has 163 CTest cases, including a 24-document golden corpus, an
 independent reference model, stateful and metamorphic checks, and allocation and
 I/O regressions. CI builds and tests GCC and Clang in Debug, Release, and ASan +
 UBSan configurations. Three opt-in libFuzzer targets exercise the tokenizer,
-command parser, and search pipeline. See [Testing](docs/TESTING.md) for the
+command parser, and search pipeline. A fourth covers the optional Unicode tokenizer. See [Testing](docs/TESTING.md) for the
 verification commands and how to interpret the results.
+
+### Optional Unicode tokenizer
+
+`UnicodeTokenizer` validates UTF-8, normalizes terms, and offers a Turkish profile. It needs
+ICU 74 or newer (`libicu-dev` on Ubuntu) and is a library feature. The index, search, and CLI
+use the ASCII tokenizer. Its presets add 16 test cases.
+
+```sh
+cmake --preset unicode-debug
+cmake --build --preset unicode-debug
+ctest --preset unicode-debug
+```
+
+Programs that link this build's static library also need `-licuuc`. See
+[ADR 0010](docs/adr/0010-unicode-tokenizer.md) for the contract and limitations.
 
 ## Project structure
 
@@ -251,7 +266,8 @@ scripts/              Formatting and coverage tools
 
 - The append-only index and its document IDs are session-local. There is no
   persistence, document deletion or update, or concurrent indexing.
-- Documents and queries use ASCII tokenization. There is no Boolean or phrase
+- Documents and queries use ASCII tokenization. The optional Unicode tokenizer is not yet
+  connected to indexing or search. There is no Boolean or phrase
   retrieval, stemming, stopword filtering, or fuzzy matching.
 - All matching candidates are scored for a positive limit. There is no score-based
   posting pruning. Floating-point rounding may differ across platforms.

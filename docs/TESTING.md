@@ -101,6 +101,27 @@ printf 'Builds and test logs: %s\n' "$work"
 BASH
 ```
 
+## Unicode tokenizer
+
+The Unicode presets need ICU 74 or newer. They run the complete suite plus 16 Unicode cases, for
+179 in total, 14 of them under the `allocation` label.
+
+```bash
+cmake --preset unicode-debug
+cmake --build --preset unicode-debug --parallel 2
+ctest --preset unicode-debug
+```
+
+Repeat with `unicode-release` and `unicode-sanitizers`. In the compiler matrix above, add these
+presets to the loop. The tests cover the documented folding table, canonical equivalence, source
+offsets, malformed UTF-8, term stability, and 2,048 seeded ASCII inputs compared with the ASCII
+tokenizer. The allocation test injects failures into both C++ and ICU allocations.
+
+For fuzzing, add `-DMINISEARCH_ENABLE_UNICODE=ON` to the configure command below and
+`unicode_tokenizer` to the target list. That harness checks validity and error offsets with an
+independent decoder, and checks NFD equivalence, term stability, and the ASCII differential. It
+uses ICU to produce NFD, so it cannot detect errors in ICU's own data.
+
 ## Fuzz smoke verification
 
 Configure and link a dedicated Clang fuzz build. The tokenizer and bounded search pipeline

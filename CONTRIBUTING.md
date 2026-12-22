@@ -32,6 +32,9 @@ cmake --build build/tidy
 Use `CLANG_FORMAT` to select your installed formatter. If multiple clang-tidy versions are
 installed, select one with `-DMINISEARCH_CLANG_TIDY=/path/to/clang-tidy`.
 
+Changes to the Unicode tokenizer also need the `unicode-debug`, `unicode-release`, and
+`unicode-sanitizers` presets, which require ICU 74 or newer.
+
 Use the separate `release-cli` preset for a build without tests. For a full compiler matrix,
 sanitizer settings, and fuzz smoke commands, see [Testing](docs/TESTING.md).
 

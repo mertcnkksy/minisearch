@@ -32,6 +32,12 @@ statistics. If dictionary insertion fails, it erases the newly inserted dictiona
 entries without allocating. A failed insertion preserves logical index state. Posting
 views must be acquired again after any insertion attempt.
 
+## Unicode tokenizer
+
+Builds with `MINISEARCH_ENABLE_UNICODE=ON` add `UnicodeTokenizer` to the core and link ICU
+privately. It returns the same `Token` records as the ASCII tokenizer but is not part of the
+indexing or search paths yet. See [ADR 0010](adr/0010-unicode-tokenizer.md).
+
 ## Ranked search
 
 ```mermaid
@@ -104,6 +110,8 @@ and links libFuzzer into the harnesses. See [Testing](TESTING.md) for verificati
 - [ADR 0007](adr/0007-bm25-ranking.md) covers BM25 and its numeric contract.
 - [ADR 0008](adr/0008-top-k-retrieval.md) covers ranked retrieval and exact ties.
 - [ADR 0009](adr/0009-interactive-cli.md) covers CLI grammar, I/O, and resource limits.
+- [ADR 0010](adr/0010-unicode-tokenizer.md) covers Unicode boundaries, normalization, and the
+  optional ICU dependency.
 
-The [roadmap](../ROADMAP.md) records the planned v0.2.0 UTF-8 validation, Unicode
-tokenization, ICU integration, NFC normalization, and Turkish language support.
+The [roadmap](../ROADMAP.md) records the remaining v0.2.0 work, including connecting the
+Unicode tokenizer to indexing and search.
