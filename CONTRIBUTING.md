@@ -44,4 +44,20 @@ Add focused tests for new behavior and document public contracts, error behavior
 invalidation, and complexity when they change. Document architectural decisions in
 [docs/adr/](docs/adr/), and record user-visible changes under Unreleased in the
 [changelog](CHANGELOG.md). Report the compiler, configuration, and results of checks you
-actually ran. See [AGENTS.md](AGENTS.md) for the project rules.
+actually ran.
+
+## Project rules
+
+- Read the relevant architecture records, the roadmap, and the existing code before editing.
+  Stay within the milestone in progress.
+- Use modern C++20, RAII, target-based CMake, and project headers under `include/minisearch/`.
+  Keep the CLI thin and put reusable code in the core library or its public headers.
+- Implement the project's data structures and search algorithms directly. Use STL containers as
+  comparison baselines in tests and benchmarks. Standard ownership utilities are encouraged.
+  Keep dependencies minimal and pin external source versions and GitHub Actions references.
+- Maintain the documented preconditions, exception guarantees, iterator invalidation, and time
+  and space complexity of public data structures. Verify bounds and allocation failures.
+- Write source, comments, identifiers, technical documentation, and commit messages in English.
+- Exercise Debug, Release, and supported sanitizer builds for changes to memory handling. Report
+  failed and unrun checks explicitly. Publish performance figures only from actual, reproducible
+  measurements.
