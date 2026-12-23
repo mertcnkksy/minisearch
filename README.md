@@ -229,11 +229,11 @@ cmake --build --preset debug
 ctest --preset debug
 ```
 
-The Linux suite has 166 CTest cases, including a 24-document golden corpus, an
+The Linux suite has 182 CTest cases, including a 24-document golden corpus, an
 independent reference model, stateful and metamorphic checks, and allocation and
 I/O regressions. CI builds and tests GCC and Clang in Debug, Release, and ASan +
-UBSan configurations. Three opt-in libFuzzer targets exercise the tokenizer,
-command parser, and search pipeline. Two more cover optional Unicode
+UBSan configurations. Four opt-in libFuzzer targets exercise the tokenizer,
+command parser, query parser, and search pipeline. Two more cover optional Unicode
 tokenization and search. See [Testing](docs/TESTING.md) for the
 verification commands and how to interpret the results.
 
@@ -248,7 +248,7 @@ index.add_document("İSTANBUL Boğazı");
 const auto results = minisearch::search(index, "istanbul", 10);
 ```
 
-The Unicode presets run 190 test cases.
+The Unicode presets run 207 test cases.
 
 ```sh
 cmake --preset unicode-debug
@@ -278,8 +278,8 @@ scripts/              Formatting and coverage tools
 - The append-only index and its document IDs are session-local. There is no
   persistence, document deletion or update, or concurrent indexing.
 - Documents and queries use ASCII tokenization by default. Unicode analysis is a library option and
-  is not available in the CLI. There is no Boolean or phrase
-  retrieval, stemming, stopword filtering, or fuzzy matching.
+  is not available in the CLI. The query parser reads Boolean and phrase syntax, but search does
+  not execute it. There is no stemming, stopword filtering, or fuzzy matching.
 - All matching candidates are scored for a positive limit. There is no score-based
   posting pruning. Floating-point rounding may differ across platforms.
 - The interface is a terminal session. There is no HTTP API or graphical interface.
