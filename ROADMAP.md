@@ -16,8 +16,8 @@
 | Task | Scope | Status |
 | --- | --- | --- |
 | MS-011 | Unicode tokenizer with default and Turkish profiles | Done |
-| MS-012 | Analyzer integration into indexing and search | Implemented, in review |
-| MS-013 | Query parser and AST | Planned |
+| MS-012 | Analyzer integration into indexing and search | Done |
+| MS-013 | Query parser and AST | Implemented, in review |
 | MS-014 | Boolean retrieval | Planned |
 | MS-015 | Phrase search | Planned |
 | MS-016 | Advanced ranking, including TF-IDF, and DAAT processing | Planned |

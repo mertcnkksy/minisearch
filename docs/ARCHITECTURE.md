@@ -42,6 +42,12 @@ Builds with `MINISEARCH_ENABLE_UNICODE=ON` add `UnicodeTokenizer` to the core an
 privately. It returns the same `Token` records as the ASCII tokenizer and backs the
 `unicode_default` and `unicode_turkish` analyzers. Other builds reject those choices. See [ADR 0010](adr/0010-unicode-tokenizer.md).
 
+## Query parsing
+
+`parse_query` turns Boolean and phrase syntax into a `Query`, an immutable tree stored in
+post-order with its normalized terms and analyzer. It has no dependency on an index and is not part
+of ranked search yet. See [ADR 0012](adr/0012-query-language.md).
+
 ## Ranked search
 
 ```mermaid
@@ -117,5 +123,6 @@ and links libFuzzer into the harnesses. See [Testing](TESTING.md) for verificati
 - [ADR 0010](adr/0010-unicode-tokenizer.md) covers Unicode boundaries, normalization, and the
   optional ICU dependency.
 - [ADR 0011](adr/0011-analyzer-integration.md) covers analyzer selection for indexes and queries.
+- [ADR 0012](adr/0012-query-language.md) covers the query grammar, syntax tree, and errors.
 
 The [roadmap](../ROADMAP.md) records the remaining v0.2.0 work.

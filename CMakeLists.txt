@@ -53,6 +53,7 @@ set(minisearch_core_sources
     src/text/analyzer.cpp
     src/text/tokenizer.cpp
     src/index/inverted_index.cpp
+    src/query/query_parser.cpp
     src/ranking/bm25.cpp
     src/search/search_engine.cpp
     src/search/top_k.cpp
@@ -109,6 +110,7 @@ if(BUILD_TESTING)
         tests/tokenizer_test.cpp
         tests/analyzer_test.cpp
         tests/inverted_index_test.cpp
+        tests/query_parser_test.cpp
         tests/bm25_test.cpp
         tests/top_k_test.cpp
         tests/search_engine_test.cpp
@@ -155,6 +157,10 @@ if(BUILD_TESTING)
     target_link_libraries(minisearch_index_allocation_tests PRIVATE minisearch_core GTest::gtest_main)
     minisearch_configure_target(minisearch_index_allocation_tests)
 
+    add_executable(minisearch_query_allocation_tests tests/query_parser_allocation_test.cpp)
+    target_link_libraries(minisearch_query_allocation_tests PRIVATE minisearch_core GTest::gtest_main)
+    minisearch_configure_target(minisearch_query_allocation_tests)
+
     add_executable(minisearch_bm25_allocation_tests tests/bm25_allocation_test.cpp)
     target_link_libraries(minisearch_bm25_allocation_tests PRIVATE minisearch_core GTest::gtest_main)
     minisearch_configure_target(minisearch_bm25_allocation_tests)
@@ -199,7 +205,7 @@ if(BUILD_TESTING)
     foreach(target IN ITEMS minisearch_allocation_tests minisearch_heap_allocation_tests
             minisearch_tokenizer_allocation_tests minisearch_index_allocation_tests
             minisearch_bm25_allocation_tests minisearch_top_k_allocation_tests
-            minisearch_cli_allocation_tests)
+            minisearch_cli_allocation_tests minisearch_query_allocation_tests)
         gtest_discover_tests(${target} DISCOVERY_MODE PRE_TEST PROPERTIES LABELS allocation TIMEOUT 60)
     endforeach()
     if(MINISEARCH_ENABLE_UNICODE)

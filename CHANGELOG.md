@@ -9,8 +9,10 @@
   `MINISEARCH_ENABLE_UNICODE`.
 - An `Analyzer` choice for `InvertedIndex`, fixed at construction and applied to every query scored
   against the index. ASCII remains the default, and the CLI is unchanged.
+- A query parser with `AND`, `OR`, `NOT`, phrases, and parentheses that builds an immutable syntax
+  tree and reports errors by byte offset. Search does not execute these queries yet.
 - `unicode-debug`, `unicode-release`, and `unicode-sanitizers` presets with matching CI jobs, and
-  libFuzzer targets for Unicode tokenization and search.
+  libFuzzer targets for Unicode tokenization, Unicode search, and query parsing.
 
 ## [0.1.0]
 

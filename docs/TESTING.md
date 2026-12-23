@@ -49,8 +49,8 @@ bypass read permissions. Smoke subprocesses and new suites have CTest timeouts.
 
 Run from the repository root. CMake 3.24+, Ninja, and a C++20 compiler are required.
 CMake fetches a checksum-pinned GoogleTest when testing is enabled. Runtime fixtures are
-local and offline. On Linux the complete suite has 166 CTest cases, with 12 cases
-under the `integration` label and 13 under `allocation`. Platform-specific cases
+local and offline. On Linux the complete suite has 182 CTest cases, with 12 cases
+under the `integration` label and 14 under `allocation`. Platform-specific cases
 may be unavailable or report skipped. Record those separately from passes.
 
 ```bash
@@ -101,10 +101,17 @@ printf 'Builds and test logs: %s\n' "$work"
 BASH
 ```
 
+## Query parser
+
+Table-driven tests cover each grammar rule and error offset. An independent recursive parser in
+`tests/query_reference.hpp` checks 50,000 seeded queries and every fuzz input. It shares only the
+analyzers with the production parser. Another test parses 1 MiB of nested parentheses and of chained
+operators.
+
 ## Unicode analysis and search
 
-The Unicode presets need ICU 74 or newer. They run 190 cases in
-total, with 19 under the `integration` label and 15 under `allocation`.
+The Unicode presets need ICU 74 or newer. They run 207 cases in
+total, with 19 under the `integration` label and 16 under `allocation`.
 
 ```bash
 cmake --preset unicode-debug
@@ -147,11 +154,11 @@ cmake --preset release -B "$work/build" "-DCMAKE_CXX_COMPILER=$clangxx" \
     -DBUILD_TESTING=OFF -DMINISEARCH_ENABLE_FUZZING=ON
 cmake --build "$work/build" --parallel 2
 printf 'Fuzz logs and corpora: %s\n' "$work"
-for target in tokenizer command_parser search_pipeline; do
+for target in tokenizer command_parser search_pipeline query_parser; do
     mkdir "$work/$target" "$work/$target-artifacts"
     cp -R "tests/fuzz/corpus/$target/." "$work/$target/"
     max_len=4096
-    if [[ "$target" == search_pipeline ]]; then max_len=1024; fi
+    if [[ "$target" == search_pipeline || "$target" == query_parser ]]; then max_len=1024; fi
     timeout 25s "$work/build/tests/fuzz/minisearch_${target}_fuzz" "$work/$target" \
         -seed=9009 -max_len="$max_len" -max_total_time=10 -timeout=5 \
         -rss_limit_mb=768 "-artifact_prefix=$work/$target-artifacts/" \
